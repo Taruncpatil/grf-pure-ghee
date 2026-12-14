@@ -1,0 +1,18 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+gist-share/
+.gist-tmp/
+*.tsbuildinfo
+
+# Environment & logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
