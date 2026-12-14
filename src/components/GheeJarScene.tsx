@@ -83,7 +83,6 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
   const labelTextureRef = useRef<THREE.CanvasTexture | null>(null);
   const compactRef = useRef<boolean>(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [isSceneReady, setIsSceneReady] = useState(false);
 
   useEffect(() => {
     progressTargetRef.current = scrollProgress;
@@ -522,7 +521,6 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     let animId = 0;
     let isVisible = true;
     let disposed = false;
-    let hasPaintedFirstFrame = false;
     const clock = new THREE.Clock();
 
     const animate = () => {
@@ -630,11 +628,6 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       camera.lookAt(lookX, 0.02 + camElevate * 0.16, 0);
 
       renderer.render(scene, camera);
-
-      if (!hasPaintedFirstFrame) {
-        hasPaintedFirstFrame = true;
-        setIsSceneReady(true);
-      }
     };
 
     animate();
@@ -687,65 +680,10 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
 
   return (
     <div
+      ref={containerRef}
       style={{ touchAction }}
-      className="relative h-full w-full select-none"
-    >
-      {/* Instant lightweight SVG bottle silhouette shown briefly while WebGL initializes */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
-          isSceneReady ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        <div className="relative flex h-[86%] max-h-[340px] w-44 flex-col items-center justify-center md:max-h-[420px] md:w-56">
-          <svg
-            viewBox="0 0 180 260"
-            className="h-full w-full drop-shadow-[0_18px_22px_rgba(32,16,4,0.22)]"
-            fill="none"
-          >
-            <defs>
-              <linearGradient id="bootGhee" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#E89D16" />
-                <stop offset="55%" stopColor="#CF7E07" />
-                <stop offset="100%" stopColor="#9C5103" />
-              </linearGradient>
-              <linearGradient id="bootLabel" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#D4C572" />
-                <stop offset="50%" stopColor="#F0E69E" />
-                <stop offset="100%" stopColor="#D3C370" />
-              </linearGradient>
-            </defs>
-            <rect x="46" y="20" width="88" height="28" rx="6" fill="#BA1B15" />
-            <rect x="48" y="48" width="84" height="14" rx="4" fill="#E8DEC6" fillOpacity="0.65" />
-            <path
-              d="M48 62 C36 72, 34 88, 34 108 L34 188 C34 198, 42 204, 42 212 C42 222, 36 232, 46 242 C58 248, 122 248, 134 242 C144 232, 138 222, 138 212 C138 204, 146 198, 146 188 L146 108 C146 88, 144 72, 132 62 Z"
-              fill="url(#bootGhee)"
-            />
-            <rect x="34" y="96" width="112" height="92" rx="4" fill="url(#bootLabel)" />
-            <ellipse cx="90" cy="126" rx="28" ry="12" fill="#FBF6C8" stroke="#6E1D16" strokeWidth="2.5" />
-            <text
-              x="90"
-              y="130"
-              textAnchor="middle"
-              fill="#8F231A"
-              fontSize="13"
-              fontWeight="700"
-              fontFamily="Georgia, serif"
-            >
-              GRF
-            </text>
-          </svg>
-        </div>
-      </div>
-
-      <div
-        ref={containerRef}
-        style={{ touchAction }}
-        className={`relative h-full w-full cursor-grab active:cursor-grabbing transition-opacity duration-200 ${
-          isSceneReady ? 'opacity-100' : 'opacity-0'
-        }`}
-        aria-label="Interactive 3D GRF Pure & Organic Ghee Jar — scroll to unseal lid or drag to rotate"
-      />
-    </div>
+      className="relative h-full w-full cursor-grab active:cursor-grabbing select-none"
+      aria-label="Interactive 3D GRF Pure & Organic Ghee Jar — scroll to unseal lid or drag to rotate"
+    />
   );
 };
