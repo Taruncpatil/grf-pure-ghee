@@ -7,7 +7,9 @@ import { createDanedarGheeTexture, createGrfLabelTexture } from '../utils/jarTex
 
 interface GheeJarSceneProps {
   scrollProgress: number; // 0 to 1
+  progressRef?: React.MutableRefObject<number>;
   variantId: JarSizeId;
+  touchAction?: React.CSSProperties['touchAction'];
 }
 
 function clamp01(v: number): number {
@@ -21,10 +23,16 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
   scrollProgress,
+  progressRef,
   variantId,
+  touchAction = 'pan-y',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const progressTargetRef = useRef<number>(scrollProgress);
+  const externalProgressRef = useRef<React.MutableRefObject<number> | undefined>(
+    progressRef
+  );
+  externalProgressRef.current = progressRef;
   const variantRef = useRef<JarSizeId>(variantId);
   const dragRotationRef = useRef<number>(0);
   const pointerTiltRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -69,7 +77,8 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     const height = container.clientHeight || 360;
     const sizeRef = { width, height };
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const maxDpr = width < 768 ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.90;
@@ -131,7 +140,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       new THREE.Vector2(0.70, 1.78), // Top lip edge
       new THREE.Vector2(0.68, 1.42), // Inner neck throat
     ];
-    const outerGeo = new THREE.LatheGeometry(outerPoints, 72);
+    const outerGeo = new THREE.LatheGeometry(outerPoints, 48);
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#E8DEC6'),
       transparent: true,
@@ -203,7 +212,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       new THREE.Vector2(0.80, 1.22),
       new THREE.Vector2(0.71, 1.30),
     ];
-    const gheeGeo = new THREE.LatheGeometry(gheePoints, 64);
+    const gheeGeo = new THREE.LatheGeometry(gheePoints, 44);
     const gheeBodyMat = new THREE.MeshPhysicalMaterial({
       map: gheeColorMap,
       bumpMap: gheeBumpMap,
@@ -310,7 +319,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       new THREE.Vector2(0.66, 0.225), // Recessed molded ring
       new THREE.Vector2(0.0, 0.225),
     ];
-    const lidShellGeo = new THREE.LatheGeometry(lidProfile, 64);
+    const lidShellGeo = new THREE.LatheGeometry(lidProfile, 48);
     const lidShell = new THREE.Mesh(lidShellGeo, redPlasticMat);
     lidGroup.add(lidShell);
 
@@ -465,18 +474,29 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     // ---------------------------------------------------------
     // 7. ANIMATION LOOP (Silky damped scroll choreography)
     // ---------------------------------------------------------
-    let currentProgress = progressTargetRef.current;
+    let currentProgress = externalProgressRef.current
+      ? externalProgressRef.current.current
+      : progressTargetRef.current;
     let currentScale = variantRef.current === '500ml' ? 0.9 : 1.0;
     let animId = 0;
+    let isVisible = true;
     const clock = new THREE.Clock();
 
     const animate = () => {
+      if (!isVisible) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // Smooth damping on scroll progress & size scale
-      const rawDelta = progressTargetRef.current - currentProgress;
-      currentProgress += rawDelta * 0.1;
+      // Smooth damping on scroll progress & size scale (tracks progressRef directly with zero React re-renders)
+      const directRef = externalProgressRef.current;
+      const targetProgress = directRef
+        ? directRef.current
+        : progressTargetRef.current;
+      const rawDelta = targetProgress - currentProgress;
+      currentProgress += rawDelta * (directRef ? 0.22 : 0.12);
       const scrollVel = Math.min(1, Math.abs(rawDelta) * 16);
       const targetScale = variantRef.current === '500ml' ? 0.91 : 1.0;
       currentScale += (targetScale - currentScale) * 0.08;
@@ -571,8 +591,25 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
 
     animate();
 
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        const nextVisible = entry.isIntersecting;
+        if (nextVisible === isVisible) return;
+        isVisible = nextVisible;
+        if (isVisible && animId === 0) {
+          animate();
+        } else if (!isVisible && animId !== 0) {
+          cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      },
+      { threshold: 0.01 }
+    );
+    visibilityObserver.observe(container);
+
     return () => {
       cancelAnimationFrame(animId);
+      visibilityObserver.disconnect();
       resizeObserver.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
@@ -602,7 +639,8 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full cursor-grab active:cursor-grabbing select-none touch-pan-y"
+      style={{ touchAction }}
+      className="relative h-full w-full cursor-grab active:cursor-grabbing select-none"
       aria-label="Interactive 3D GRF Pure & Organic Ghee Jar — scroll to unseal lid or drag to rotate"
     />
   );

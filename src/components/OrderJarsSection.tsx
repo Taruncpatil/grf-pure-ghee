@@ -28,10 +28,10 @@ export const OrderJarsSection: React.FC<OrderJarsSectionProps> = ({
     >
       <div
         ref={sectionRef}
-        className={`mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+        className={`mx-auto max-w-7xl px-5 transition-[transform,opacity] duration-500 ease-out md:px-10 ${
           visible
-            ? 'translate-y-0 opacity-100 blur-0'
-            : 'translate-y-7 opacity-0 blur-[5px]'
+            ? 'translate-y-0 opacity-100'
+            : 'translate-y-5 opacity-0'
         }`}
       >
         <div className="mx-auto max-w-2xl text-center">

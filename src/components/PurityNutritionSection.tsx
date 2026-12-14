@@ -33,14 +33,14 @@ export const PurityNutritionSection: React.FC = () => {
       className="relative scroll-mt-20 overflow-hidden border-t border-[#E6DAC0] bg-[#1E140E] py-14 text-[#FAF5E8] sm:py-20 md:py-28"
     >
       {/* Subtle Golden Ambient Light */}
-      <div className="pointer-events-none absolute top-0 left-1/2 h-80 w-full max-w-[620px] -translate-x-1/2 rounded-full bg-[#D99B16]/12 blur-3xl" />
+      <div className="pointer-events-none absolute top-0 left-1/2 hidden h-80 w-full max-w-[620px] -translate-x-1/2 rounded-full bg-[#D99B16]/12 blur-3xl md:block" />
 
       <div
         ref={sectionRef}
-        className={`relative z-10 mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+        className={`relative z-10 mx-auto max-w-7xl px-5 transition-[transform,opacity] duration-500 ease-out md:px-10 ${
           visible
-            ? 'translate-y-0 opacity-100 blur-0'
-            : 'translate-y-7 opacity-0 blur-[5px]'
+            ? 'translate-y-0 opacity-100'
+            : 'translate-y-5 opacity-0'
         }`}
       >
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
@@ -122,12 +122,12 @@ export const PurityNutritionSection: React.FC = () => {
                   <div
                     key={row.nutrient}
                     style={{
-                      transitionDelay: visible ? `${idx * 55}ms` : '0ms',
+                      transitionDelay: visible ? `${idx * 40}ms` : '0ms',
                     }}
-                    className={`flex items-center justify-between px-4 py-3 transition-all duration-500 ${
+                    className={`flex items-center justify-between px-4 py-3 transition-[transform,opacity] duration-300 ${
                       visible
-                        ? 'translate-y-0 opacity-100 blur-0'
-                        : 'translate-y-2 opacity-0 blur-[2px]'
+                        ? 'translate-y-0 opacity-100'
+                        : 'translate-y-2 opacity-0'
                     } ${row.highlight ? 'bg-[#F2B830]/15' : ''}`}
                   >
                     <span className="text-sm font-semibold text-[#2A1D13]">

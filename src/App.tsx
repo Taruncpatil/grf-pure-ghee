@@ -46,10 +46,6 @@ export function App() {
   return (
     <div className="relative min-h-screen bg-[#FAF5E8] text-[#1D1510]">
       <CustomCursor />
-      <div
-        aria-hidden="true"
-        className="paper-grain-overlay pointer-events-none fixed inset-0 z-[60] opacity-[0.028]"
-      />
       <Navbar
         selectedSize={selectedSize}
         onSelectSize={setSelectedSize}

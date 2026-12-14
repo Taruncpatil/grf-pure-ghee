@@ -59,10 +59,10 @@ export const RealBottlesGallery: React.FC = () => {
     >
       <div
         ref={galleryRef}
-        className={`mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+        className={`mx-auto max-w-7xl px-5 transition-[transform,opacity] duration-500 ease-out md:px-10 ${
           visible
-            ? 'translate-y-0 opacity-100 blur-0'
-            : 'translate-y-7 opacity-0 blur-[5px]'
+            ? 'translate-y-0 opacity-100'
+            : 'translate-y-5 opacity-0'
         }`}
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
