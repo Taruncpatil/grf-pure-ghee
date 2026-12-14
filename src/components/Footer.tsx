@@ -4,13 +4,17 @@ import { BRAND_INFO } from '../data/brandData';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="overflow-x-clip border-t border-[#38271B] bg-[#160E09] py-14 text-[#E6DAC2]">
+    <footer className="relative overflow-x-clip bg-[#140C07] py-14 text-[#E6DAC2]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-[#C89D3C]/55 to-transparent"
+      />
       <div className="mx-auto max-w-7xl px-5 md:px-10">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
           {/* Brand */}
           <div className="space-y-3 md:col-span-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-16 items-center justify-center rounded-full border-2 border-[#C9952C] bg-[#F6EFA8]">
+              <div className="flex h-10 w-16 items-center justify-center rounded-full border-2 border-[#C9952C] bg-[#F6EFA8] ring-1 ring-[#C89D3C]/50 ring-offset-2 ring-offset-[#140C07]">
                 <span className="font-serif-editorial text-xl font-bold text-[#8F231A]">
                   {BRAND_INFO.shortName}
                 </span>

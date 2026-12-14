@@ -344,13 +344,13 @@ export function createGrfLabelTexture(variantId: JarSizeId): THREE.CanvasTexture
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  // 1. Warm Cream Parchment Base
-  const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, '#EFE69E');
-  bg.addColorStop(0.35, '#F6EFA8');
-  bg.addColorStop(0.5, '#F9F3B6');
-  bg.addColorStop(0.7, '#F3EB9F');
-  bg.addColorStop(1, '#EDE295');
+  // 1. Richer Warm Parchment Base with Subtle Cylindrical Side Shading
+  const bg = ctx.createLinearGradient(0, 0, width, 0);
+  bg.addColorStop(0, '#D4C572');
+  bg.addColorStop(0.24, '#E7DA8D');
+  bg.addColorStop(0.5, '#F0E69E');
+  bg.addColorStop(0.76, '#E6D88B');
+  bg.addColorStop(1, '#D3C370');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
@@ -606,35 +606,41 @@ export function createDanedarGheeTexture(): {
   bumpCanvas.height = size;
   const bCtx = bumpCanvas.getContext('2d')!;
 
-  // Rich golden-yellow danedar base
+  // Realistic deep golden-amber ghee base:
+  // Top 22% simulates rich translucent amber oil separation near the jar shoulder,
+  // transitioning into dense golden danedar clarified butter grains below.
   const grad = cCtx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, '#E89B0D');
-  grad.addColorStop(0.28, '#F6C21E');
-  grad.addColorStop(0.7, '#F2BA16');
-  grad.addColorStop(1, '#DC900B');
+  grad.addColorStop(0, '#9E4B02');
+  grad.addColorStop(0.14, '#BA6305');
+  grad.addColorStop(0.28, '#D6840A');
+  grad.addColorStop(0.56, '#E39A11');
+  grad.addColorStop(0.84, '#CE7B07');
+  grad.addColorStop(1, '#AE5B03');
   cCtx.fillStyle = grad;
   cCtx.fillRect(0, 0, size, size);
 
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  // Subtle crystalline danedar granules (natural clarified butter grains)
-  for (let i = 0; i < 4500; i++) {
+  // Fine crystalline danedar granules (natural clarified butter grains)
+  for (let i = 0; i < 8200; i++) {
     const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
     const y = (Math.sin(i * 78.233) * 23421.631) % 1;
     const px = Math.abs(x) * size;
     const py = Math.abs(y) * size;
-    const r = 1.2 + (i % 5) * 0.65;
-    const bright = i % 2 === 0;
+    const r = 0.8 + (i % 4) * 0.55;
+    const bright = i % 3 !== 0;
 
+    // Less dense granules in upper translucent amber oil band
+    const depthAlpha = py < size * 0.2 ? 0.1 : 0.24;
     cCtx.fillStyle = bright
-      ? 'rgba(255, 240, 145, 0.24)'
-      : 'rgba(186, 112, 8, 0.14)';
+      ? `rgba(255, 214, 92, ${depthAlpha})`
+      : `rgba(128, 56, 2, ${depthAlpha * 0.9})`;
     cCtx.beginPath();
     cCtx.arc(px, py, r, 0, Math.PI * 2);
     cCtx.fill();
 
-    bCtx.fillStyle = bright ? 'rgba(235, 235, 235, 0.35)' : 'rgba(65, 65, 65, 0.28)';
+    bCtx.fillStyle = bright ? 'rgba(232, 232, 232, 0.36)' : 'rgba(54, 54, 54, 0.34)';
     bCtx.beginPath();
     bCtx.arc(px, py, r, 0, Math.PI * 2);
     bCtx.fill();

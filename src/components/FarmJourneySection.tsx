@@ -1,24 +1,36 @@
 import React, { useState } from 'react';
 import { MapPin, Sparkles, Sprout } from 'lucide-react';
 import { BRAND_INFO, FARM_JOURNEY_STEPS } from '../data/brandData';
+import { useReveal } from '../utils/useReveal';
 
 export const FarmJourneySection: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const { ref: sectionRevealRef, visible } = useReveal(0.12);
 
   return (
     <section
       id="farm-journey"
       className="relative scroll-mt-20 overflow-hidden border-t border-[#E6DAC0] bg-[#F5EDD9] py-14 sm:py-20 md:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 md:px-10">
+      <div
+        ref={sectionRevealRef}
+        className={`mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+          visible
+            ? 'translate-y-0 opacity-100 blur-0'
+            : 'translate-y-7 opacity-0 blur-[5px]'
+        }`}
+      >
         {/* Section Header */}
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#28402C]/25 bg-[#EAF0E6] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#28402C] uppercase font-mono-ledger">
-              <Sprout className="h-3.5 w-3.5" />
-              From Farm to You · Transparent Origin
+            <div className="flex items-center gap-3">
+              <span className="h-[1px] w-8 bg-[#C89D3C]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#28402C]/25 bg-[#EAF0E6] px-3.5 py-1 text-[10.5px] font-bold tracking-[0.18em] text-[#28402C] uppercase font-mono-ledger">
+                <Sprout className="h-3.5 w-3.5" />
+                From Farm to You · Transparent Origin
+              </div>
             </div>
-            <h2 className="font-serif-editorial text-4xl leading-[1.06] font-bold text-[#1D1510] sm:text-5xl">
+            <h2 className="font-serif-editorial text-4xl leading-[1.06] font-bold tracking-[-0.02em] text-[#1D1510] sm:text-5xl">
               Crafted Slowly at Gururaya Farm,
               <br />
               Delivered Pure to Your Table.
@@ -81,7 +93,7 @@ export const FarmJourneySection: React.FC = () => {
 
           {/* Spotlight Editorial Photograph */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-3xl border border-[#DFD1B0] bg-[#1D1510] shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-[#C89D3C]/40 bg-[#1D1510] ring-1 ring-[#F2B830]/20 shadow-[0_24px_60px_rgba(38,22,8,0.18)]">
               <div className="aspect-[16/11] w-full overflow-hidden">
                 <img
                   src={FARM_JOURNEY_STEPS[activeIndex].image}

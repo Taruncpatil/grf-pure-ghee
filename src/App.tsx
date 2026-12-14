@@ -8,6 +8,8 @@ import { RealBottlesGallery } from './components/RealBottlesGallery';
 import { PurityNutritionSection } from './components/PurityNutritionSection';
 import { OrderJarsSection } from './components/OrderJarsSection';
 import { BagItem, FarmBagDrawer } from './components/FarmBagDrawer';
+import { HeritageTrustStrip } from './components/HeritageTrustStrip';
+import { CustomCursor } from './components/CustomCursor';
 import { Footer } from './components/Footer';
 
 export function App() {
@@ -42,7 +44,12 @@ export function App() {
   const totalCount = bagItems.reduce((sum, item) => sum + item.qty, 0);
 
   return (
-    <div className="min-h-screen bg-[#FAF5E8] text-[#1D1510]">
+    <div className="relative min-h-screen bg-[#FAF5E8] text-[#1D1510]">
+      <CustomCursor />
+      <div
+        aria-hidden="true"
+        className="paper-grain-overlay pointer-events-none fixed inset-0 z-[60] opacity-[0.028]"
+      />
       <Navbar
         selectedSize={selectedSize}
         onSelectSize={setSelectedSize}
@@ -56,6 +63,8 @@ export function App() {
           onSelectSize={setSelectedSize}
           onAddToBag={handleAddToBag}
         />
+
+        <HeritageTrustStrip />
 
         <FarmJourneySection />
 

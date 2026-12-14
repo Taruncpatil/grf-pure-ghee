@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Camera, Check, Eye, ShieldCheck } from 'lucide-react';
 import { BRAND_INFO } from '../data/brandData';
 import { assetUrl } from '../utils/assetUrl';
+import { useReveal } from '../utils/useReveal';
 
 const BOTTLE_VIEWS = [
   {
@@ -46,6 +47,7 @@ const HOTSPOTS = [
 export const RealBottlesGallery: React.FC = () => {
   const [selectedView, setSelectedView] = useState<'filled' | 'compare'>('filled');
   const [activeSpot, setActiveSpot] = useState<number>(1);
+  const { ref: galleryRef, visible } = useReveal(0.12);
 
   const activePhoto =
     BOTTLE_VIEWS.find((v) => v.id === selectedView) ?? BOTTLE_VIEWS[0];
@@ -55,11 +57,18 @@ export const RealBottlesGallery: React.FC = () => {
       id="real-bottles"
       className="relative scroll-mt-20 overflow-x-clip border-t border-[#E6DAC0] bg-[#FAF5E8] py-14 sm:py-20 md:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 md:px-10">
+      <div
+        ref={galleryRef}
+        className={`mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+          visible
+            ? 'translate-y-0 opacity-100 blur-0'
+            : 'translate-y-7 opacity-0 blur-[5px]'
+        }`}
+      >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
           {/* Left Real Photo Interactive Frame */}
           <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-3xl border border-[#DFD1B0] bg-[#1E140E] p-3 shadow-xl">
+            <div className="relative overflow-hidden rounded-3xl border border-[#C89D3C]/40 bg-[#1E140E] p-3 ring-1 ring-[#F2B830]/15 shadow-[0_24px_60px_rgba(38,22,8,0.16)]">
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#140D08]">
                 <img
                   src={activePhoto.src}
@@ -90,7 +99,7 @@ export const RealBottlesGallery: React.FC = () => {
                           className={`flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-lg transition ${
                             isSpotActive
                               ? 'border-[#FAF5E8] bg-[#6E1D16] text-[#FAF5E8]'
-                              : 'border-[#FAF5E8] bg-[#D99B16] text-[#1D1510]'
+                              : 'animate-shimmer-pulse border-[#FAF5E8] bg-[#D99B16] text-[#1D1510]'
                           }`}
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -142,12 +151,15 @@ export const RealBottlesGallery: React.FC = () => {
 
           {/* Right Authenticity Narrative */}
           <div className="space-y-5 lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D99B16]/40 bg-[#FFF7DF] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#8C5808] uppercase font-mono-ledger">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#D99B16]" />
-              What You See Is What Arrives
+            <div className="flex items-center gap-3">
+              <span className="h-[1px] w-8 bg-[#C89D3C]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#C89D3C]/45 bg-[#FFF7DF] px-3.5 py-1 text-[10.5px] font-bold tracking-[0.18em] text-[#8C5808] uppercase font-mono-ledger">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#D99B16]" />
+                What You See Is What Arrives
+              </div>
             </div>
 
-            <h2 className="font-serif-editorial text-4xl leading-[1.08] font-bold text-[#1D1510] sm:text-[2.8rem]">
+            <h2 className="font-serif-editorial text-4xl leading-[1.08] font-bold tracking-[-0.02em] text-[#1D1510] sm:text-[2.8rem]">
               Real Harvest Jars.
               <br />
               Nothing Hidden.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Flame, HeartHandshake, Leaf, ShieldCheck, Sun } from 'lucide-react';
 import { BRAND_INFO, NUTRITION_PER_100G } from '../data/brandData';
+import { useReveal } from '../utils/useReveal';
 
 const KITCHEN_RITUALS = [
   {
@@ -24,6 +25,8 @@ const KITCHEN_RITUALS = [
 ];
 
 export const PurityNutritionSection: React.FC = () => {
+  const { ref: sectionRef, visible } = useReveal(0.12);
+
   return (
     <section
       id="purity-nutrition"
@@ -32,16 +35,26 @@ export const PurityNutritionSection: React.FC = () => {
       {/* Subtle Golden Ambient Light */}
       <div className="pointer-events-none absolute top-0 left-1/2 h-80 w-full max-w-[620px] -translate-x-1/2 rounded-full bg-[#D99B16]/12 blur-3xl" />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-5 md:px-10">
+      <div
+        ref={sectionRef}
+        className={`relative z-10 mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+          visible
+            ? 'translate-y-0 opacity-100 blur-0'
+            : 'translate-y-7 opacity-0 blur-[5px]'
+        }`}
+      >
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
           {/* Left: Purity & Kitchen Uses */}
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#F2B830]/35 bg-[#2D1E14] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#F2B830] uppercase font-mono-ledger">
-              <Leaf className="h-3.5 w-3.5" />
-              Label Transparency · Per 100g
+            <div className="flex items-center gap-3">
+              <span className="h-[1px] w-8 bg-[#C89D3C]/70" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#F2B830]/35 bg-[#2D1E14] px-3.5 py-1 text-[10.5px] font-bold tracking-[0.18em] text-[#F2B830] uppercase font-mono-ledger">
+                <Leaf className="h-3.5 w-3.5" />
+                Label Transparency · Per 100g
+              </div>
             </div>
 
-            <h2 className="font-serif-editorial text-4xl leading-[1.06] font-bold text-[#FAF5E8] sm:text-5xl">
+            <h2 className="font-serif-editorial text-4xl leading-[1.06] font-bold tracking-[-0.02em] text-[#FAF5E8] sm:text-5xl">
               Purest Nutrition.
               <br />
               Verified on Every Jar.
@@ -59,7 +72,7 @@ export const PurityNutritionSection: React.FC = () => {
                 return (
                   <div
                     key={ritual.title}
-                    className="flex items-start gap-3.5 rounded-2xl border border-[#3C2B20] bg-[#281B13] p-4"
+                    className="flex items-start gap-3.5 rounded-2xl border border-[#C89D3C]/20 bg-[#261911]/90 p-4 transition hover:border-[#C89D3C]/45"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D99B16]/15 text-[#F2B830]">
                       <Icon className="h-5 w-5" />
@@ -80,7 +93,7 @@ export const PurityNutritionSection: React.FC = () => {
 
           {/* Right: Official Label Nutrition Ledger */}
           <div className="lg:col-span-6">
-            <div className="rounded-3xl border border-[#D99B16]/35 bg-[#F6EFA8] p-5 text-[#1D1510] shadow-2xl sm:p-8">
+            <div className="rounded-3xl border border-[#D99B16]/50 bg-gradient-to-br from-[#FBF4D2] via-[#F4E7A8] to-[#EBDA8E] p-5 text-[#1D1510] ring-1 ring-[#7A4E1A]/25 ring-inset shadow-[0_28px_70px_rgba(0,0,0,0.45)] sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#4A2511]/30 pb-4">
                 <div>
                   <p className="font-mono-ledger text-[11px] font-bold tracking-wider text-[#6E1D16] uppercase">
@@ -105,12 +118,17 @@ export const PurityNutritionSection: React.FC = () => {
               </div>
 
               <div className="mt-4 divide-y divide-[#4A2511]/20 rounded-2xl border-2 border-[#4A2511]/40 bg-[#FAF4C0]/60">
-                {NUTRITION_PER_100G.map((row) => (
+                {NUTRITION_PER_100G.map((row, idx) => (
                   <div
                     key={row.nutrient}
-                    className={`flex items-center justify-between px-4 py-3 ${
-                      row.highlight ? 'bg-[#F2B830]/15' : ''
-                    }`}
+                    style={{
+                      transitionDelay: visible ? `${idx * 55}ms` : '0ms',
+                    }}
+                    className={`flex items-center justify-between px-4 py-3 transition-all duration-500 ${
+                      visible
+                        ? 'translate-y-0 opacity-100 blur-0'
+                        : 'translate-y-2 opacity-0 blur-[2px]'
+                    } ${row.highlight ? 'bg-[#F2B830]/15' : ''}`}
                   >
                     <span className="text-sm font-semibold text-[#2A1D13]">
                       {row.nutrient}

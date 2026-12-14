@@ -72,7 +72,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.90;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -89,19 +89,19 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 50);
     camera.position.set(0, 0.3, 8.0);
 
-    // Lighting
-    const hemiLight = new THREE.HemisphereLight('#FFF8E4', '#7C5422', 1.15);
+    // Sculptural moody studio lighting (richer shadow contrast)
+    const hemiLight = new THREE.HemisphereLight('#F7E8C6', '#331D09', 0.62);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#FFF3D6', 2.2);
-    keyLight.position.set(4.2, 5.5, 5.2);
+    const keyLight = new THREE.DirectionalLight('#FFE8B8', 1.85);
+    keyLight.position.set(-4.5, 5.8, 4.8);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#FFB833', 1.5);
-    rimLight.position.set(-4.5, 2.8, -3.5);
+    const rimLight = new THREE.DirectionalLight('#E88C14', 1.7);
+    rimLight.position.set(4.8, 2.2, -3.8);
     scene.add(rimLight);
 
-    const interiorGlow = new THREE.PointLight('#FFBE2E', 0, 4.5);
+    const interiorGlow = new THREE.PointLight('#E89614', 0, 4.5);
     interiorGlow.position.set(0, 1.5, 0.25);
     scene.add(interiorGlow);
 
@@ -133,15 +133,16 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     ];
     const outerGeo = new THREE.LatheGeometry(outerPoints, 72);
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFFDF7'),
+      color: new THREE.Color('#E8DEC6'),
       transparent: true,
-      opacity: 0.34,
-      roughness: 0.08,
-      metalness: 0.02,
-      ior: 1.49,
-      reflectivity: 0.85,
+      opacity: 0.22,
+      roughness: 0.04,
+      metalness: 0.08,
+      ior: 1.52,
+      reflectivity: 1.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.025,
+      envMapIntensity: 1.55,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -149,13 +150,29 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     outerMesh.renderOrder = 3;
     jarGroup.add(outerMesh);
 
+    // Subtle dark-tinted glass neck & base refractive edge contours
+    const neckEdgeGeo = new THREE.TorusGeometry(0.735, 0.02, 12, 64);
+    const neckEdgeMat = new THREE.MeshPhysicalMaterial({
+      color: '#5C4426',
+      transparent: true,
+      opacity: 0.24,
+      roughness: 0.15,
+      clearcoat: 1.0,
+    });
+    const neckEdge = new THREE.Mesh(neckEdgeGeo, neckEdgeMat);
+    neckEdge.rotation.x = Math.PI / 2;
+    neckEdge.position.y = 1.75;
+    neckEdge.renderOrder = 3;
+    jarGroup.add(neckEdge);
+
     // Subtle helical screw threads on neck
     const threadMat = new THREE.MeshPhysicalMaterial({
-      color: '#F5EFE2',
+      color: '#D5C6A8',
       transparent: true,
-      opacity: 0.48,
-      roughness: 0.14,
-      clearcoat: 0.8,
+      opacity: 0.56,
+      roughness: 0.12,
+      clearcoat: 0.9,
+      envMapIntensity: 1.2,
     });
     for (let t = 0; t < 2; t++) {
       const threadGeo = new THREE.TorusGeometry(0.752, 0.022, 12, 64);
@@ -190,14 +207,15 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     const gheeBodyMat = new THREE.MeshPhysicalMaterial({
       map: gheeColorMap,
       bumpMap: gheeBumpMap,
-      bumpScale: 0.025,
-      color: new THREE.Color('#FFCB2E'),
-      roughness: 0.36,
-      metalness: 0.02,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.25,
-      emissive: new THREE.Color('#8A4700'),
-      emissiveIntensity: 0.14,
+      bumpScale: 0.036,
+      color: new THREE.Color('#E39610'),
+      roughness: 0.42,
+      metalness: 0.03,
+      clearcoat: 0.26,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 0.72,
+      emissive: new THREE.Color('#4A1F00'),
+      emissiveIntensity: 0.06,
     });
     const gheeBodyMesh = new THREE.Mesh(gheeGeo, gheeBodyMat);
     gheeBodyMesh.renderOrder = 1;
@@ -208,14 +226,15 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     const topPoolMat = new THREE.MeshPhysicalMaterial({
       map: gheeColorMap,
       bumpMap: gheeBumpMap,
-      bumpScale: 0.016,
-      color: new THREE.Color('#FFD94A'),
-      roughness: 0.14,
-      metalness: 0.04,
+      bumpScale: 0.018,
+      color: new THREE.Color('#DE8E0A'),
+      roughness: 0.12,
+      metalness: 0.05,
       clearcoat: 0.96,
-      clearcoatRoughness: 0.08,
-      emissive: new THREE.Color('#B56400'),
-      emissiveIntensity: 0.34,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.1,
+      emissive: new THREE.Color('#662F00'),
+      emissiveIntensity: 0.16,
     });
     const topPoolMesh = new THREE.Mesh(topPoolGeo, topPoolMat);
     topPoolMesh.rotation.x = -Math.PI / 2;
@@ -226,9 +245,9 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     // Subtle gleaming golden rim meniscus inside mouth
     const meniscusGeo = new THREE.RingGeometry(0.61, 0.71, 64);
     const meniscusMat = new THREE.MeshBasicMaterial({
-      color: '#FFE680',
+      color: '#F5B82E',
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.32,
       side: THREE.DoubleSide,
     });
     const meniscusMesh = new THREE.Mesh(meniscusGeo, meniscusMat);
@@ -254,8 +273,9 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     );
     const labelMat = new THREE.MeshStandardMaterial({
       map: initialLabelTex,
-      roughness: 0.48,
-      metalness: 0.03,
+      roughness: 0.58,
+      metalness: 0.04,
+      envMapIntensity: 0.55,
     });
     labelMatRef.current = labelMat;
     const labelMesh = new THREE.Mesh(labelGeo, labelMat);
@@ -272,11 +292,12 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     jarGroup.add(lidGroup);
 
     const redPlasticMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#DF3326'),
-      roughness: 0.28,
-      metalness: 0.04,
-      clearcoat: 0.58,
-      clearcoatRoughness: 0.22,
+      color: new THREE.Color('#BA1B15'),
+      roughness: 0.25,
+      metalness: 0.06,
+      clearcoat: 0.68,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 0.92,
     });
 
     // Main lid cap shell
@@ -296,8 +317,8 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     // Inner freshness liner underside (visible when lid tilts up)
     const linerGeo = new THREE.CircleGeometry(0.74, 48);
     const linerMat = new THREE.MeshStandardMaterial({
-      color: '#FAF3DC',
-      roughness: 0.65,
+      color: '#EAE0C0',
+      roughness: 0.7,
       side: THREE.DoubleSide,
     });
     const linerMesh = new THREE.Mesh(linerGeo, linerMat);
@@ -305,9 +326,9 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     linerMesh.position.y = -0.05;
     lidGroup.add(linerMesh);
 
-    // 54 vertical grip ribs around red lid skirt
-    const ribCount = 54;
-    const ribGeo = new THREE.BoxGeometry(0.028, 0.31, 0.032);
+    // 56 vertical grip ribs around red lid skirt
+    const ribCount = 56;
+    const ribGeo = new THREE.BoxGeometry(0.03, 0.32, 0.036);
     const ribInstanced = new THREE.InstancedMesh(ribGeo, redPlasticMat, ribCount);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < ribCount; i++) {
@@ -363,20 +384,20 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     const aromaPoints = new THREE.Points(aromaGeo, aromaMat);
     jarGroup.add(aromaPoints);
 
-    // Subtle warm floor shadow disc
+    // Deep grounded studio contact shadow disc
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 256;
     shadowCanvas.height = 256;
     const sCtx = shadowCanvas.getContext('2d')!;
-    const sGrad = sCtx.createRadialGradient(128, 128, 14, 128, 128, 124);
-    sGrad.addColorStop(0, 'rgba(62, 34, 8, 0.34)');
-    sGrad.addColorStop(0.6, 'rgba(138, 86, 18, 0.14)');
-    sGrad.addColorStop(1, 'rgba(138, 86, 18, 0)');
+    const sGrad = sCtx.createRadialGradient(128, 128, 16, 128, 128, 124);
+    sGrad.addColorStop(0, 'rgba(20, 10, 2, 0.62)');
+    sGrad.addColorStop(0.5, 'rgba(48, 24, 5, 0.28)');
+    sGrad.addColorStop(1, 'rgba(48, 24, 5, 0)');
     sCtx.fillStyle = sGrad;
     sCtx.fillRect(0, 0, 256, 256);
     const shadowTex = new THREE.CanvasTexture(shadowCanvas);
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 3.2),
+      new THREE.PlaneGeometry(3.6, 3.6),
       new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
@@ -454,7 +475,9 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       const elapsed = clock.getElapsedTime();
 
       // Smooth damping on scroll progress & size scale
-      currentProgress += (progressTargetRef.current - currentProgress) * 0.1;
+      const rawDelta = progressTargetRef.current - currentProgress;
+      currentProgress += rawDelta * 0.1;
+      const scrollVel = Math.min(1, Math.abs(rawDelta) * 16);
       const targetScale = variantRef.current === '500ml' ? 0.91 : 1.0;
       currentScale += (targetScale - currentScale) * 0.08;
 
@@ -470,7 +493,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       const aspect = Math.max(0.4, sizeRef.width / Math.max(1, sizeRef.height));
       const isNarrow = sizeRef.width < 460 || aspect < 0.95;
 
-      // Gentle floating breath + mouse tilt
+      // Gentle floating breath + mouse tilt + subtle kinetic inertia
       const floatY = Math.sin(elapsed * 1.4) * 0.035;
       const closedCenterOffset = isNarrow ? 0.14 : 0.04;
       const baseJarY =
@@ -485,6 +508,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       jarGroup.rotation.y =
         scrollSpin + dragRotationRef.current + pointerTiltRef.current.x * 0.09;
       jarGroup.rotation.x = pointerTiltRef.current.y * 0.05;
+      jarGroup.rotation.z = rawDelta * -0.14;
 
       // --- LID CHOREOGRAPHY ---
       // Phase A: Unscrew along threads (p: 0.14 -> 0.45)
@@ -498,20 +522,21 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       lidGroup.position.y = lidClosedY + unscrewT * 0.26 + liftT * 0.82 + openHover;
       lidGroup.position.x = liftT * (isNarrow ? 0.52 : 0.78);
       lidGroup.position.z = -liftT * 0.18;
-      lidGroup.rotation.z = -liftT * (isNarrow ? 0.34 : 0.42);
-      lidGroup.rotation.x = liftT * 0.26;
+      lidGroup.rotation.z = -liftT * (isNarrow ? 0.34 : 0.42) + rawDelta * 0.32;
+      lidGroup.rotation.x = liftT * 0.26 + scrollVel * 0.08;
 
       // --- SEAL-BREAK GOLDEN RING ---
       const sealPulse =
         smoothstep(0.32, 0.44, p) * (1 - smoothstep(0.44, 0.64, p));
-      sealRingMat.opacity = sealPulse * 0.85;
-      const ringScale = 1 + sealPulse * 0.42;
+      sealRingMat.opacity = Math.min(1, sealPulse * (0.85 + scrollVel * 0.35));
+      const ringScale = 1 + sealPulse * 0.42 + scrollVel * 0.08;
       sealRing.scale.set(ringScale, ringScale, 1);
 
       // --- INTERIOR GOLDEN GLOW & RISING AROMA MOTES ---
       const aromaStrength = smoothstep(0.44, 0.72, p);
-      interiorGlow.intensity = aromaStrength * 2.6;
-      aromaMat.opacity = aromaStrength * 0.78;
+      interiorGlow.intensity = aromaStrength * (2.6 + scrollVel * 1.1);
+      aromaMat.opacity = aromaStrength * (0.78 + scrollVel * 0.2);
+      aromaMat.size = 0.085 + scrollVel * 0.04;
 
       if (aromaStrength > 0.01) {
         const posAttr = aromaGeo.getAttribute('position') as THREE.BufferAttribute;

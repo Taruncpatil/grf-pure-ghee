@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowUpRight, CheckCircle2, PackageCheck, Plus, Sparkles } from 'lucide-react';
 import { JAR_VARIANTS, JarSizeId } from '../data/brandData';
+import { useReveal } from '../utils/useReveal';
 
 interface OrderJarsSectionProps {
   selectedSize: JarSizeId;
@@ -13,18 +14,36 @@ export const OrderJarsSection: React.FC<OrderJarsSectionProps> = ({
   onSelectSize,
   onAddToBag,
 }) => {
+  const { ref: sectionRef, visible } = useReveal(0.12);
+  const [spotlight, setSpotlight] = useState<{
+    id: JarSizeId | null;
+    x: number;
+    y: number;
+  }>({ id: null, x: 50, y: 50 });
+
   return (
     <section
       id="order-jars"
       className="relative scroll-mt-20 overflow-x-clip border-t border-[#E6DAC0] bg-[#FAF5E8] py-14 sm:py-20 md:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 md:px-10">
+      <div
+        ref={sectionRef}
+        className={`mx-auto max-w-7xl px-5 transition-all duration-700 ease-out md:px-10 ${
+          visible
+            ? 'translate-y-0 opacity-100 blur-0'
+            : 'translate-y-7 opacity-0 blur-[5px]'
+        }`}
+      >
         <div className="mx-auto max-w-2xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#D99B16]/40 bg-[#FFF7DF] px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#8C5808] uppercase font-mono-ledger">
-            <PackageCheck className="h-3.5 w-3.5 text-[#D99B16]" />
-            Direct Farm Dispatch · Fresh Harvest
+          <div className="inline-flex items-center gap-3">
+            <span className="h-[1px] w-7 bg-[#C89D3C]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#C89D3C]/45 bg-[#FFF7DF] px-3.5 py-1 text-[10.5px] font-bold tracking-[0.18em] text-[#8C5808] uppercase font-mono-ledger">
+              <PackageCheck className="h-3.5 w-3.5 text-[#D99B16]" />
+              Direct Farm Dispatch · Fresh Harvest
+            </div>
+            <span className="h-[1px] w-7 bg-[#C89D3C]" />
           </div>
-          <h2 className="font-serif-editorial mt-3 text-4xl leading-tight font-bold text-[#1D1510] sm:text-5xl">
+          <h2 className="font-serif-editorial mt-3 text-4xl leading-tight font-bold tracking-[-0.02em] text-[#1D1510] sm:text-5xl">
             Bring Home Purest GRF Ghee
           </h2>
           <p className="mt-3 text-sm text-[#564433] sm:text-base">
@@ -43,10 +62,30 @@ export const OrderJarsSection: React.FC<OrderJarsSectionProps> = ({
               <div
                 key={id}
                 onClick={() => onSelectSize(id)}
+                onPointerMove={(e) => {
+                  if (e.pointerType !== 'mouse') return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setSpotlight({
+                    id,
+                    x: ((e.clientX - r.left) / r.width) * 100,
+                    y: ((e.clientY - r.top) / r.height) * 100,
+                  });
+                }}
+                onPointerLeave={() =>
+                  setSpotlight((prev) =>
+                    prev.id === id ? { ...prev, id: null } : prev
+                  )
+                }
+                style={{
+                  backgroundImage:
+                    spotlight.id === id
+                      ? `radial-gradient(280px circle at ${spotlight.x}% ${spotlight.y}%, rgba(242,184,48,0.16), transparent 72%)`
+                      : undefined,
+                }}
                 className={`group relative flex cursor-pointer flex-col justify-between rounded-3xl border p-5 transition-all duration-300 sm:p-7 ${
                   isSelected
-                    ? 'border-[#6E1D16] bg-[#FFFDF7] shadow-xl ring-2 ring-[#D99B16]/35'
-                    : 'border-[#E2D6B8] bg-[#F5EDD9]/65 hover:border-[#D99B16] hover:bg-[#FFFDF7]'
+                    ? 'border-[#6E1D16] bg-[#FFFDF7] shadow-[0_20px_50px_rgba(110,29,22,0.12)] ring-2 ring-[#D99B16]/40'
+                    : 'border-[#E2D6B8] bg-[#F5EDD9]/65 hover:border-[#D99B16] hover:bg-[#FFFDF7] hover:shadow-md'
                 }`}
               >
                 <div>
@@ -112,7 +151,7 @@ export const OrderJarsSection: React.FC<OrderJarsSectionProps> = ({
                       onSelectSize(id);
                       onAddToBag(id);
                     }}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#6E1D16] px-5 py-3.5 text-sm font-bold text-[#FAF5E8] shadow-sm transition hover:bg-[#8A261D]"
+                    className="btn-gold-sheen inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#5E1610] to-[#3B0C08] px-5 py-3.5 text-sm font-bold text-[#FAF5E8] shadow-[0_10px_25px_rgba(94,22,16,0.22)] transition hover:brightness-110"
                   >
                     <Plus className="h-4 w-4 text-[#F2B830]" />
                     Add {v.volumeLabel} to Farm Bag

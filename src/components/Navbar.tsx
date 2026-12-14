@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { BRAND_INFO, JarSizeId } from '../data/brandData';
 
@@ -15,12 +15,47 @@ export const Navbar: React.FC<NavbarProps> = ({
   bagCount,
   onOpenBag,
 }) => {
+  const [pageProgress, setPageProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+    const update = () => {
+      const scrollable = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      setPageProgress(Math.max(0, Math.min(1, window.scrollY / scrollable)));
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
   return (
     <header className="fixed top-0 right-0 left-0 z-50 w-full px-3 pt-2.5 sm:px-4 sm:pt-3 md:px-8">
-      <nav className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 rounded-full border border-[#DFD2B2]/90 bg-[#FAF5E8]/92 px-3 py-2 shadow-sm backdrop-blur-md sm:px-4 sm:py-2.5 md:px-6">
+      <nav className="relative mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 overflow-hidden rounded-full border border-[#DFD2B2]/95 bg-[#FAF5E8]/92 px-3 py-2 ring-1 ring-[#D99B16]/15 shadow-[0_8px_30px_rgba(38,22,8,0.08)] backdrop-blur-md sm:px-4 sm:py-2.5 md:px-6">
+        {/* Hairline Scroll Progress Thread */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-6 bottom-0 left-6 h-[2px] overflow-hidden rounded-full bg-transparent"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#6E1D16] via-[#D99B16] to-[#F2B830] transition-all duration-150"
+            style={{ width: `${Math.round(pageProgress * 100)}%` }}
+          />
+        </div>
         {/* Brand Crest */}
         <a href="#unseal-stage" className="flex min-w-0 items-center gap-2 group sm:gap-2.5">
-          <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#6E1D16] bg-[#F6EFA8] shadow-inner transition-transform group-hover:scale-105 sm:h-9 sm:w-14">
+          <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#6E1D16] bg-[#F6EFA8] ring-1 ring-[#C89D3C]/60 ring-offset-1 ring-offset-[#FAF5E8] shadow-inner transition-transform group-hover:scale-105 sm:h-9 sm:w-14">
             <span className="font-serif-editorial text-base font-bold tracking-tight text-[#8F231A] sm:text-lg">
               {BRAND_INFO.shortName}
             </span>
