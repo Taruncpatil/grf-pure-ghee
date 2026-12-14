@@ -53,6 +53,7 @@ interface GheeJarSceneProps {
   progressRef?: React.MutableRefObject<number>;
   variantId: JarSizeId;
   touchAction?: React.CSSProperties['touchAction'];
+  onFirstFrame?: () => void;
 }
 
 function clamp01(v: number): number {
@@ -69,6 +70,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
   progressRef,
   variantId,
   touchAction = 'pan-y',
+  onFirstFrame,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const progressTargetRef = useRef<number>(scrollProgress);
@@ -76,6 +78,8 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     progressRef
   );
   externalProgressRef.current = progressRef;
+  const onFirstFrameRef = useRef<(() => void) | undefined>(onFirstFrame);
+  onFirstFrameRef.current = onFirstFrame;
   const variantRef = useRef<JarSizeId>(variantId);
   const dragRotationRef = useRef<number>(0);
   const pointerTiltRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -521,6 +525,7 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     let animId = 0;
     let isVisible = true;
     let disposed = false;
+    let notifiedReady = false;
     const clock = new THREE.Clock();
 
     const animate = () => {
@@ -628,6 +633,11 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       camera.lookAt(lookX, 0.02 + camElevate * 0.16, 0);
 
       renderer.render(scene, camera);
+
+      if (!notifiedReady) {
+        notifiedReady = true;
+        onFirstFrameRef.current?.();
+      }
     };
 
     animate();

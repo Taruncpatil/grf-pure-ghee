@@ -1,4 +1,12 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowDown,
   Award,
@@ -14,7 +22,11 @@ import {
   JarSizeId,
   UNSEAL_CHAPTERS,
 } from '../data/brandData';
-import { GheeJarScene } from './GheeJarScene';
+
+const jarScenePromise = import('./GheeJarScene').then((mod) => ({
+  default: mod.GheeJarScene,
+}));
+const LazyGheeJarScene = React.lazy(() => jarScenePromise);
 
 interface UnsealHeroStageProps {
   selectedSize: JarSizeId;
@@ -178,6 +190,18 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
     stepIndex: 0,
     transition: null,
   });
+  const [showPrepNotice, setShowPrepNotice] = useState<boolean>(true);
+
+  useEffect(() => {
+    const maxTimer = window.setTimeout(() => {
+      setShowPrepNotice(false);
+    }, 200);
+    return () => window.clearTimeout(maxTimer);
+  }, []);
+
+  const handleJarReady = useCallback(() => {
+    setShowPrepNotice(false);
+  }, []);
 
   const stepIndex = stepState.stepIndex;
   const activeTransition = stepState.transition;
@@ -819,12 +843,29 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
 
             {/* 3D WebGL Jar Canvas */}
             <div className="relative z-10 min-h-0 w-full flex-1">
-              <GheeJarScene
-                scrollProgress={STEP_TARGETS[stepIndex]}
-                progressRef={progressRef}
-                variantId={selectedSize}
-                touchAction={lockHeroTouch ? 'none' : 'pan-y'}
-              />
+              {showPrepNotice && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
+                >
+                  <div className="inline-flex max-w-[290px] items-center gap-2.5 rounded-full border border-[#C89D3C]/45 bg-[#FFFDF8]/92 px-4 py-2 text-center shadow-[0_10px_26px_rgba(68,42,10,0.08)] sm:max-w-sm">
+                    <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#D99B16]" />
+                    <span className="font-serif-editorial text-sm font-semibold tracking-wide text-[#4A1812] sm:text-base">
+                      Wait a moment — pure golden ghee is getting prepared…
+                    </span>
+                  </div>
+                </div>
+              )}
+              <Suspense fallback={null}>
+                <LazyGheeJarScene
+                  scrollProgress={STEP_TARGETS[stepIndex]}
+                  progressRef={progressRef}
+                  variantId={selectedSize}
+                  touchAction={lockHeroTouch ? 'none' : 'pan-y'}
+                  onFirstFrame={handleJarReady}
+                />
+              </Suspense>
             </div>
 
             {/* Interactive Spin Hint Pill */}
