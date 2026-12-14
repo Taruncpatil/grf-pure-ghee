@@ -334,15 +334,36 @@ function drawDairyCow(
   ctx.restore();
 }
 
-export function createGrfLabelTexture(variantId: JarSizeId): THREE.CanvasTexture {
+const labelCanvasCache = new Map<string, HTMLCanvasElement>();
+const danedarCanvasCache = new Map<
+  string,
+  { colorCanvas: HTMLCanvasElement; bumpCanvas: HTMLCanvasElement }
+>();
+
+export function createGrfLabelTexture(
+  variantId: JarSizeId,
+  compact = false
+): THREE.CanvasTexture {
+  const cacheKey = `${variantId}-${compact ? 'sm' : 'lg'}`;
+  const cached = labelCanvasCache.get(cacheKey);
+  if (cached) {
+    const cachedTex = new THREE.CanvasTexture(cached);
+    cachedTex.colorSpace = THREE.SRGBColorSpace;
+    cachedTex.anisotropy = compact ? 2 : 4;
+    cachedTex.needsUpdate = true;
+    return cachedTex;
+  }
+
   const variant = JAR_VARIANTS[variantId];
   const width = 2400;
   const height = 800;
+  const drawScale = compact ? 0.5 : 0.85;
 
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(width * drawScale);
+  canvas.height = Math.round(height * drawScale);
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(drawScale, drawScale);
 
   // 1. Richer Warm Parchment Base with Subtle Cylindrical Side Shading
   const bg = ctx.createLinearGradient(0, 0, width, 0);
@@ -354,9 +375,10 @@ export function createGrfLabelTexture(variantId: JarSizeId): THREE.CanvasTexture
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle organic paper grain
+  // Subtle organic paper grain (lightweight pass)
   ctx.fillStyle = 'rgba(130, 96, 30, 0.025)';
-  for (let i = 0; i < 1600; i++) {
+  const grainCount = compact ? 420 : 900;
+  for (let i = 0; i < grainCount; i++) {
     const x = (i * 1973) % width;
     const y = (i * 919) % height;
     ctx.fillRect(x, y, 2, 2);
@@ -584,75 +606,111 @@ export function createGrfLabelTexture(variantId: JarSizeId): THREE.CanvasTexture
 
   ctx.restore();
 
+  labelCanvasCache.set(cacheKey, canvas);
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = compact ? 2 : 4;
   texture.needsUpdate = true;
   return texture;
 }
 
-export function createDanedarGheeTexture(): {
+export function createDanedarGheeTexture(compact = false): {
   colorMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
 } {
-  const size = 512;
-  const colorCanvas = document.createElement('canvas');
-  colorCanvas.width = size;
-  colorCanvas.height = size;
-  const cCtx = colorCanvas.getContext('2d')!;
+  const cacheKey = compact ? 'sm' : 'lg';
+  let canvases = danedarCanvasCache.get(cacheKey);
 
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bCtx = bumpCanvas.getContext('2d')!;
+  if (!canvases) {
+    const size = compact ? 256 : 384;
+    const colorCanvas = document.createElement('canvas');
+    colorCanvas.width = size;
+    colorCanvas.height = size;
+    const cCtx = colorCanvas.getContext('2d')!;
 
-  // Realistic deep golden-amber ghee base:
-  // Top 22% simulates rich translucent amber oil separation near the jar shoulder,
-  // transitioning into dense golden danedar clarified butter grains below.
-  const grad = cCtx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, '#9E4B02');
-  grad.addColorStop(0.14, '#BA6305');
-  grad.addColorStop(0.28, '#D6840A');
-  grad.addColorStop(0.56, '#E39A11');
-  grad.addColorStop(0.84, '#CE7B07');
-  grad.addColorStop(1, '#AE5B03');
-  cCtx.fillStyle = grad;
-  cCtx.fillRect(0, 0, size, size);
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = size;
+    bumpCanvas.height = size;
+    const bCtx = bumpCanvas.getContext('2d')!;
 
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
+    // Realistic deep golden-amber ghee base
+    const grad = cCtx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0, '#9E4B02');
+    grad.addColorStop(0.14, '#BA6305');
+    grad.addColorStop(0.28, '#D6840A');
+    grad.addColorStop(0.56, '#E39A11');
+    grad.addColorStop(0.84, '#CE7B07');
+    grad.addColorStop(1, '#AE5B03');
+    cCtx.fillStyle = grad;
+    cCtx.fillRect(0, 0, size, size);
 
-  // Fine crystalline danedar granules (natural clarified butter grains)
-  for (let i = 0; i < 8200; i++) {
-    const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const y = (Math.sin(i * 78.233) * 23421.631) % 1;
-    const px = Math.abs(x) * size;
-    const py = Math.abs(y) * size;
-    const r = 0.8 + (i % 4) * 0.55;
-    const bright = i % 3 !== 0;
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, size, size);
 
-    // Less dense granules in upper translucent amber oil band
-    const depthAlpha = py < size * 0.2 ? 0.1 : 0.24;
-    cCtx.fillStyle = bright
-      ? `rgba(255, 214, 92, ${depthAlpha})`
-      : `rgba(128, 56, 2, ${depthAlpha * 0.9})`;
-    cCtx.beginPath();
-    cCtx.arc(px, py, r, 0, Math.PI * 2);
-    cCtx.fill();
+    // Pre-generate crystal granules and flush in just 6 batched Canvas2D paths (~3ms total)
+    const count = compact ? 1500 : 2800;
+    const scaleRadius = size / 512;
+    const colorBuckets: [string, number[]][] = [
+      ['rgba(255, 214, 92, 0.1)', []],
+      ['rgba(128, 56, 2, 0.09)', []],
+      ['rgba(255, 214, 92, 0.24)', []],
+      ['rgba(128, 56, 2, 0.216)', []],
+    ];
+    const bumpBuckets: [string, number[]][] = [
+      ['rgba(232, 232, 232, 0.36)', []],
+      ['rgba(54, 54, 54, 0.34)', []],
+    ];
 
-    bCtx.fillStyle = bright ? 'rgba(232, 232, 232, 0.36)' : 'rgba(54, 54, 54, 0.34)';
-    bCtx.beginPath();
-    bCtx.arc(px, py, r, 0, Math.PI * 2);
-    bCtx.fill();
+    for (let i = 0; i < count; i++) {
+      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const y = (Math.sin(i * 78.233) * 23421.631) % 1;
+      const px = Math.abs(x) * size;
+      const py = Math.abs(y) * size;
+      const r = (1.0 + (i % 4) * 0.65) * scaleRadius;
+      const bright = i % 3 !== 0;
+      const isUpper = py < size * 0.2;
+
+      const cIdx = (isUpper ? 0 : 2) + (bright ? 0 : 1);
+      colorBuckets[cIdx][1].push(px, py, r);
+
+      const bIdx = bright ? 0 : 1;
+      bumpBuckets[bIdx][1].push(px, py, r);
+    }
+
+    const flushCircles = (
+      ctx: CanvasRenderingContext2D,
+      buckets: [string, number[]][]
+    ) => {
+      for (const [fill, pts] of buckets) {
+        if (pts.length === 0) continue;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (let k = 0; k < pts.length; k += 3) {
+          const px = pts[k];
+          const py = pts[k + 1];
+          const r = pts[k + 2];
+          ctx.moveTo(px + r, py);
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    };
+
+    flushCircles(cCtx, colorBuckets);
+    flushCircles(bCtx, bumpBuckets);
+
+    canvases = { colorCanvas, bumpCanvas };
+    danedarCanvasCache.set(cacheKey, canvases);
   }
 
-  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  const colorMap = new THREE.CanvasTexture(canvases.colorCanvas);
   colorMap.colorSpace = THREE.SRGBColorSpace;
   colorMap.wrapS = THREE.RepeatWrapping;
   colorMap.wrapT = THREE.RepeatWrapping;
   colorMap.repeat.set(2, 2);
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  const bumpMap = new THREE.CanvasTexture(canvases.bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(2, 2);

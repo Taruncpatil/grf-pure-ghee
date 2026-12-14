@@ -20,5 +20,15 @@ export default defineConfig(({ command, isPreview }) => {
   return {
     base,
     plugins: [react(), tailwindcss()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom'],
+            'three-vendor': ['three'],
+          },
+        },
+      },
+    },
   };
 });
