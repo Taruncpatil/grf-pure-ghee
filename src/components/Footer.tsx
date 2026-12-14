@@ -55,13 +55,14 @@ export const Footer: React.FC = () => {
 
           {/* Back to Top */}
           <div className="flex flex-col items-start md:col-span-2 md:items-end">
-            <a
-              href="#unseal-stage"
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('grf:replay-unseal'))}
               className="inline-flex items-center gap-2 rounded-full border border-[#D99B16]/40 bg-[#261911] px-4 py-2 text-xs font-bold text-[#FAF5E8] transition hover:border-[#F2B830] hover:text-[#F2B830]"
             >
               Replay Unseal
               <ArrowUp className="h-3.5 w-3.5" />
-            </a>
+            </button>
           </div>
         </div>
 

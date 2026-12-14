@@ -31,6 +31,9 @@ interface HeadlineFlight {
 
 const INITIAL_TITLE = 'Sealed at Our Farm.\nScroll to Open Lid.';
 
+// 5 discrete stops: 0 = initial sealed prompt, 1..4 = the 4 chapters completed one scroll at a time
+const STEP_TARGETS = [0.0, 0.22, 0.46, 0.70, 0.94] as const;
+
 const HEADLINE_FLIGHTS: HeadlineFlight[] = [
   {
     chapterIndex: 0,
@@ -126,71 +129,226 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
   const headlineBoxRef = useRef<HTMLDivElement | null>(null);
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
-  const targetProgressRef = useRef(0);
-  const smoothProgressRef = useRef(0);
-  const smoothVelocityRef = useRef(0);
-  const [progress, setProgress] = useState(0);
-  const [velocity, setVelocity] = useState(0);
+  const stepRef = useRef<number>(0);
+  const progressRef = useRef<number>(0);
+  const animFrameRef = useRef<number>(0);
+  const isAnimatingRef = useRef<boolean>(false);
+  const cooldownUntilRef = useRef<number>(0);
+
+  const [stepIndex, setStepIndex] = useState<number>(0);
+  const [progress, setProgress] = useState<number>(0);
+  const [velocity, setVelocity] = useState<number>(0);
   const [geometry, setGeometry] = useState<FlightGeometry | null>(null);
 
-  // Smoothly damped scroll tracking + scroll velocity for optical motion blur
-  useEffect(() => {
-    let rafId = 0;
-    let running = false;
+  const animateToStep = (nextStep: number, instant = false) => {
+    const clampedStep = Math.max(0, Math.min(4, nextStep));
+    const targetP = STEP_TARGETS[clampedStep];
+    stepRef.current = clampedStep;
+    setStepIndex(clampedStep);
 
-    const readTarget = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const scrollable = Math.max(1, rect.height - window.innerHeight);
-      targetProgressRef.current = Math.max(0, Math.min(1, -rect.top / scrollable));
+    cancelAnimationFrame(animFrameRef.current);
+
+    if (instant) {
+      isAnimatingRef.current = false;
+      progressRef.current = targetP;
+      setProgress(targetP);
+      setVelocity(0);
+      return;
+    }
+
+    const startP = progressRef.current;
+    const dist = Math.abs(targetP - startP);
+    if (dist < 0.001) {
+      isAnimatingRef.current = false;
+      progressRef.current = targetP;
+      setProgress(targetP);
+      setVelocity(0);
+      return;
+    }
+
+    const duration = Math.max(680, Math.min(1150, dist * 3900));
+    const startTime = performance.now();
+    isAnimatingRef.current = true;
+
+    const frame = (now: number) => {
+      const u = clamp01((now - startTime) / duration);
+      const eased = easeInOutCubic(u);
+      const nextP = startP + (targetP - startP) * eased;
+      const vel = Math.sin(u * Math.PI);
+
+      progressRef.current = nextP;
+      setProgress(nextP);
+      setVelocity(vel);
+
+      if (u < 1) {
+        animFrameRef.current = requestAnimationFrame(frame);
+      } else {
+        isAnimatingRef.current = false;
+        progressRef.current = targetP;
+        setProgress(targetP);
+        setVelocity(0);
+      }
     };
 
-    const tick = () => {
-      const target = targetProgressRef.current;
-      const current = smoothProgressRef.current;
-      const diff = target - current;
+    animFrameRef.current = requestAnimationFrame(frame);
+  };
 
-      const rawVel = Math.min(1, Math.abs(diff) * 26);
-      const nextVel =
-        smoothVelocityRef.current + (rawVel - smoothVelocityRef.current) * 0.22;
+  // Discrete 4-scroll step controller (1 scroll = 1 chapter, releases cleanly after Step 4)
+  useEffect(() => {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStepped = false;
+    let wasBelowHero = window.scrollY > 24;
+    let isReplaying = false;
 
-      if (Math.abs(diff) < 0.0004 && nextVel < 0.01) {
-        smoothProgressRef.current = target;
-        smoothVelocityRef.current = 0;
-        setProgress(target);
-        setVelocity(0);
-        running = false;
+    const isAtHero = () => window.scrollY <= 12;
+
+    const handleScroll = () => {
+      if (window.scrollY > 24) {
+        wasBelowHero = true;
+        isReplaying = false;
+      } else if (window.scrollY <= 12 && wasBelowHero) {
+        wasBelowHero = false;
+        if (!isReplaying) {
+          // Returning from below the hero: catch cleanly on Step 4 (4. To Table)
+          // so the visitor takes 4 upward scrolls back through 3 -> 2 -> 1 -> 0
+          cooldownUntilRef.current = performance.now() + 700;
+          if (stepRef.current < 4) {
+            animateToStep(4, true);
+          }
+        }
+        isReplaying = false;
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (!isAtHero()) return;
+      if (Math.abs(e.deltaY) < 4) return;
+
+      const now = performance.now();
+      const scrollingDown = e.deltaY > 0;
+
+      // Keep page anchored during active transition or momentum cooldown
+      if (isAnimatingRef.current || now < cooldownUntilRef.current) {
+        e.preventDefault();
         return;
       }
 
-      const next = current + diff * 0.16;
-      smoothProgressRef.current = next;
-      smoothVelocityRef.current = nextVel;
-      setProgress(next);
-      setVelocity(nextVel);
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const kickLoop = () => {
-      readTarget();
-      if (!running) {
-        running = true;
-        rafId = requestAnimationFrame(tick);
+      if (scrollingDown) {
+        if (stepRef.current < 4) {
+          e.preventDefault();
+          cooldownUntilRef.current = now + 1050;
+          animateToStep(stepRef.current + 1);
+        }
+        // When step === 4, do not preventDefault -> naturally scrolls to Farm Story below!
+      } else {
+        if (stepRef.current > 0) {
+          e.preventDefault();
+          cooldownUntilRef.current = now + 1050;
+          animateToStep(stepRef.current - 1);
+        }
       }
     };
 
-    readTarget();
-    smoothProgressRef.current = targetProgressRef.current;
-    setProgress(targetProgressRef.current);
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchStepped = false;
+    };
 
-    window.addEventListener('scroll', kickLoop, { passive: true });
-    window.addEventListener('resize', kickLoop, { passive: true });
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isAtHero() || e.touches.length !== 1) return;
+
+      const now = performance.now();
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = touchStartY - e.touches[0].clientY; // dy > 0 = swiping down page
+
+      // Allow horizontal 3D jar spin drag without blocking
+      if (Math.abs(dx) > Math.abs(dy) * 1.1 && Math.abs(dx) > 10) {
+        return;
+      }
+
+      if (isAnimatingRef.current || now < cooldownUntilRef.current) {
+        e.preventDefault();
+        return;
+      }
+
+      if (dy > 18) {
+        if (stepRef.current < 4) {
+          e.preventDefault();
+          if (!touchStepped) {
+            touchStepped = true;
+            cooldownUntilRef.current = now + 1000;
+            animateToStep(stepRef.current + 1);
+          }
+        }
+      } else if (dy < -18) {
+        if (stepRef.current > 0) {
+          e.preventDefault();
+          if (!touchStepped) {
+            touchStepped = true;
+            cooldownUntilRef.current = now + 1000;
+            animateToStep(stepRef.current - 1);
+          }
+        }
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isAtHero()) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const now = performance.now();
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+        if (stepRef.current < 4) {
+          e.preventDefault();
+          if (!isAnimatingRef.current && now >= cooldownUntilRef.current) {
+            cooldownUntilRef.current = now + 950;
+            animateToStep(stepRef.current + 1);
+          }
+        }
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        if (stepRef.current > 0) {
+          e.preventDefault();
+          if (!isAnimatingRef.current && now >= cooldownUntilRef.current) {
+            cooldownUntilRef.current = now + 950;
+            animateToStep(stepRef.current - 1);
+          }
+        }
+      }
+    };
+
+    const handleReplay = () => {
+      isReplaying = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      cooldownUntilRef.current = performance.now() + 600;
+      animateToStep(0);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('grf:replay-unseal', handleReplay);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', kickLoop);
-      window.removeEventListener('resize', kickLoop);
+      cancelAnimationFrame(animFrameRef.current);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('grf:replay-unseal', handleReplay);
     };
   }, []);
 
@@ -310,15 +468,12 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
     };
   }, [selectedSize, parsedIncoming]);
 
-  const jumpToStage = (targetProgress: number) => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const sectionTop = window.scrollY + el.getBoundingClientRect().top;
-    const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    window.scrollTo({
-      top: sectionTop + scrollable * targetProgress,
-      behavior: 'smooth',
-    });
+  const jumpToChapter = (targetStep: number) => {
+    if (window.scrollY > 12) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    cooldownUntilRef.current = performance.now() + 500;
+    animateToStep(targetStep);
   };
 
   const lidOpenPercent = Math.round(
@@ -327,7 +482,6 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
 
   const mouthDropOffset = clamp01((progress - 0.32) / 0.5) * 26;
 
-  // Stagger window timing per letter: first letter starts at 0, last launches by 0.42
   const getCharProgress = (charIdx: number, total: number, flightT: number) => {
     const staggerSpan = 0.44;
     const duration = 1 - staggerSpan;
@@ -354,7 +508,6 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
       >
-        {/* Radial golden burst aura centered on jar mouth as letters scatter outward */}
         <div
           style={{
             left: startX,
@@ -367,7 +520,6 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
           className="absolute h-52 w-52 rounded-full blur-xl sm:h-72 sm:w-72"
         />
 
-        {/* Individual Letters Bursting in 360° from Jar Mouth & Converging from All Directions */}
         {parsedIncoming.lines.flatMap((words) =>
           words.flatMap((w) =>
             w.chars.map((item) => {
@@ -377,7 +529,6 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
               const target = geometry.chars[item.charIndex];
               if (!target) return null;
 
-              // Golden-angle radial distribution spreads letters evenly across all 360° directions
               const goldenAngle =
                 item.charIndex * 2.3999632 + chapterIndex * 1.15;
               const dirX = Math.cos(goldenAngle);
@@ -395,7 +546,6 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
               const c2x = clampX(target.cx + dirX * r2);
               const c2y = clampY(target.cy + dirY * r2);
 
-              // Smooth Cubic Bezier interpolation from jar mouth -> 360° burst -> exact letter slot
               const u = easeInOutCubic(ct);
               const inv = 1 - u;
               const x =
@@ -416,12 +566,10 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
               const alpha = Math.min(1, ct * 5.2);
               const goldenPeak = Math.sin(ct * Math.PI);
 
-              // Velocity-responsive optical motion blur & directional stretch
               const blurPx = goldenPeak * (0.55 + velocity * 2.4);
               const stretchX = 1 + goldenPeak * (0.06 + velocity * 0.16);
               const stretchY = 1 - goldenPeak * (0.04 + velocity * 0.06);
 
-              // Trailing luminous golden echo behind mid-flight letter
               const echoCt = Math.max(0, ct - 0.055);
               const echoU = easeInOutCubic(echoCt);
               const echoInv = 1 - echoU;
@@ -475,7 +623,7 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
                       )}px rgba(242, 184, 48, ${0.78 * goldenPeak})`,
                       willChange: 'transform, opacity, filter',
                     }}
-                    className="font-serif-editorial absolute top-0 left-0 inline-block text-[1.55rem] leading-[1.05] font-bold tracking-tight sm:text-3xl lg:text-[2.65rem] xl:text-[3.15rem]"
+                    className="font-serif-editorial absolute top-0 left-0 inline-block text-[1.5rem] leading-[1.06] font-bold tracking-[-0.02em] sm:text-[1.95rem] lg:text-[2.45rem] xl:text-[2.85rem]"
                   >
                     {item.char}
                   </span>
@@ -488,15 +636,26 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
     );
   }
 
+  const scrollCueText =
+    stepIndex === 0
+      ? 'Scroll 1 / 4 · Reveal Seal'
+      : stepIndex === 1
+        ? 'Scroll 2 / 4 · Twist Lid'
+        : stepIndex === 2
+          ? 'Scroll 3 / 4 · Open Lid'
+          : stepIndex === 3
+            ? 'Scroll 4 / 4 · To Table'
+            : 'Scroll down for Farm Story';
+
   return (
     <section
       id="unseal-stage"
       ref={sectionRef}
-      className="relative h-[250vh] w-full bg-[#FAF5E8] md:h-[400vh]"
+      className="relative h-[100dvh] min-h-[100svh] w-full bg-[#FAF5E8]"
     >
       <div
         ref={stickyRef}
-        className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-16 pb-3 md:pt-22 md:pb-6"
+        className="relative flex h-full w-full flex-col justify-between overflow-hidden pt-16 pb-3 md:pt-22 md:pb-6"
       >
         {/* Deeper moody amber spotlight backdrop around the jar */}
         <div
@@ -544,7 +703,7 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
                   <p className="text-[10px] text-[#6B543E]">
                     {progress > 0.48
                       ? 'Natural golden danedar crystals'
-                      : 'Scroll gently to twist & open'}
+                      : 'Scroll step by step to unseal'}
                   </p>
                 </div>
               </div>
@@ -577,13 +736,16 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
             {/* Step Progress Pills (1. Sealed, 2. Twist, 3. Open Lid, 4. To Table) */}
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
               {UNSEAL_CHAPTERS.map((ch, idx) => {
-                const isActive = idx === headlineState.chapterIndex;
-                const targetEnds = [0.225, 0.465, 0.705, 0.94];
+                const targetStep = idx + 1;
+                const isActive =
+                  stepIndex === 0
+                    ? idx === 0
+                    : idx === headlineState.chapterIndex;
                 return (
                   <button
                     key={ch.id}
                     type="button"
-                    onClick={() => jumpToStage(targetEnds[idx])}
+                    onClick={() => jumpToChapter(targetStep)}
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide transition-all sm:px-3 sm:py-1 sm:text-[11px] ${
                       isActive
                         ? 'bg-[#6E1D16] text-[#FAF5E8] shadow-xs'
@@ -775,13 +937,13 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
                 >
                   Add {currentVariant.volumeLabel} — {currentVariant.mrpLabel}
                 </button>
-                {progress < 0.72 ? (
+                {stepIndex < 4 ? (
                   <button
                     type="button"
-                    onClick={() => jumpToStage(0.75)}
+                    onClick={() => jumpToChapter(Math.min(4, stepIndex + 1))}
                     className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#6E1D16]/25 bg-white px-2.5 py-2 text-[11px] font-bold text-[#6E1D16] transition hover:bg-[#F7EFE0] sm:px-3.5 sm:py-2.5 sm:text-xs"
                   >
-                    Open Lid
+                    {stepIndex < 3 ? 'Next Step' : 'Open Lid'}
                     <ArrowDown className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </button>
                 ) : (
@@ -798,7 +960,7 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
           </div>
         </div>
 
-        {/* Bottom Scroll Indicator & Lid Open Meter (normal flow, never overlaps) */}
+        {/* Bottom Scroll Indicator & Lid Open Meter */}
         <div className="relative z-10 mx-auto mt-1.5 flex w-full max-w-7xl shrink-0 items-center justify-between gap-2 px-4 pt-1 sm:px-6 lg:px-10">
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="font-mono-ledger text-[10px] font-semibold text-[#6E1D16] sm:text-[11px]">
@@ -818,9 +980,7 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
 
           <div className="flex items-center gap-1 text-[10px] font-semibold text-[#5B4736] sm:text-xs">
             <MousePointerClick className="h-3 w-3 text-[#6E1D16] sm:h-3.5 sm:w-3.5" />
-            <span>
-              {progress < 0.82 ? 'Scroll to open lid' : 'Scroll for Farm Story'}
-            </span>
+            <span>{scrollCueText}</span>
           </div>
         </div>
       </div>
