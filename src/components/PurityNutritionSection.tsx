@@ -27,10 +27,10 @@ export const PurityNutritionSection: React.FC = () => {
   return (
     <section
       id="purity-nutrition"
-      className="relative scroll-mt-20 border-t border-[#E6DAC0] bg-[#1E140E] py-14 text-[#FAF5E8] sm:py-20 md:py-28"
+      className="relative scroll-mt-20 overflow-hidden border-t border-[#E6DAC0] bg-[#1E140E] py-14 text-[#FAF5E8] sm:py-20 md:py-28"
     >
       {/* Subtle Golden Ambient Light */}
-      <div className="pointer-events-none absolute top-0 left-1/2 h-80 w-[620px] -translate-x-1/2 rounded-full bg-[#D99B16]/12 blur-3xl" />
+      <div className="pointer-events-none absolute top-0 left-1/2 h-80 w-full max-w-[620px] -translate-x-1/2 rounded-full bg-[#D99B16]/12 blur-3xl" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 md:px-10">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">

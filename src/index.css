@@ -16,10 +16,6 @@
     color: #1d1510;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
-
-  body {
-    overflow-x: clip;
-  }
 }
 
 .font-serif-editorial {

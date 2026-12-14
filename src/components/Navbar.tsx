@@ -16,8 +16,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenBag,
 }) => {
   return (
-    <header className="fixed top-0 right-0 left-0 z-40 px-3 pt-2.5 sm:px-4 sm:pt-3 md:px-8">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-full border border-[#DFD2B2]/90 bg-[#FAF5E8]/92 px-3 py-2 shadow-sm backdrop-blur-md sm:px-4 sm:py-2.5 md:px-6">
+    <header className="fixed top-0 right-0 left-0 z-50 w-full px-3 pt-2.5 sm:px-4 sm:pt-3 md:px-8">
+      <nav className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 rounded-full border border-[#DFD2B2]/90 bg-[#FAF5E8]/92 px-3 py-2 shadow-sm backdrop-blur-md sm:px-4 sm:py-2.5 md:px-6">
         {/* Brand Crest */}
         <a href="#unseal-stage" className="flex min-w-0 items-center gap-2 group sm:gap-2.5">
           <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#6E1D16] bg-[#F6EFA8] shadow-inner transition-transform group-hover:scale-105 sm:h-9 sm:w-14">

@@ -4,7 +4,7 @@ import { BRAND_INFO } from '../data/brandData';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="border-t border-[#38271B] bg-[#160E09] py-14 text-[#E6DAC2]">
+    <footer className="overflow-x-clip border-t border-[#38271B] bg-[#160E09] py-14 text-[#E6DAC2]">
       <div className="mx-auto max-w-7xl px-5 md:px-10">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
           {/* Brand */}

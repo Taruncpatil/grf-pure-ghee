@@ -53,7 +53,7 @@ export const RealBottlesGallery: React.FC = () => {
   return (
     <section
       id="real-bottles"
-      className="relative scroll-mt-20 border-t border-[#E6DAC0] bg-[#FAF5E8] py-14 sm:py-20 md:py-28"
+      className="relative scroll-mt-20 overflow-x-clip border-t border-[#E6DAC0] bg-[#FAF5E8] py-14 sm:py-20 md:py-28"
     >
       <div className="mx-auto max-w-7xl px-5 md:px-10">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">

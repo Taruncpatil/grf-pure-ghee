@@ -86,9 +86,9 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
     <section
       id="unseal-stage"
       ref={sectionRef}
-      className="relative h-[340vh] w-full bg-[#FAF5E8] sm:h-[380vh]"
+      className="relative h-[220vh] w-full bg-[#FAF5E8] md:h-[360vh]"
     >
-      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden pt-16 pb-2.5 sm:pt-20 sm:pb-4 lg:pt-22 lg:pb-6">
+      <div className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-16 pb-3 md:pt-22 md:pb-6">
         {/* Ambient golden farm-morning backdrop */}
         <div
           className="pointer-events-none absolute inset-0 transition-opacity duration-500"
@@ -98,15 +98,15 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
             }) 0%, rgba(217, 155, 22, 0.08) 38%, rgba(250, 245, 232, 0) 72%)`,
           }}
         />
-        <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-[#F2B830]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 max-w-full rounded-full bg-[#F2B830]/10 blur-3xl sm:h-96 sm:w-96" />
 
         {/* Main Content Grid / Flex Column constrained inside 100dvh */}
-        <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:grid md:grid-cols-12 md:items-center md:gap-5 lg:gap-8 lg:px-10">
+        <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col justify-evenly gap-1.5 px-4 sm:gap-3 sm:px-6 md:grid md:grid-cols-12 md:items-center md:gap-5 lg:gap-8 lg:px-10">
           {/* 3D JAR STAGE (Top flex-1 on mobile, Right 6-7 cols on tablet/desktop) */}
-          <div className="relative flex min-h-[150px] w-full flex-1 items-center justify-center sm:min-h-[200px] md:order-2 md:col-span-6 md:h-full md:max-h-[70vh] lg:col-span-7 lg:max-h-[72vh]">
+          <div className="relative flex min-h-[170px] w-full flex-1 flex-col items-center justify-center sm:min-h-[210px] md:order-2 md:col-span-6 md:h-full md:max-h-[70vh] lg:col-span-7 lg:max-h-[72vh]">
             {/* Golden Halo Ring Behind Jar */}
             <div
-              className="pointer-events-none absolute h-[190px] w-[190px] rounded-full border border-[#D99B16]/25 transition-transform duration-300 sm:h-[260px] sm:w-[260px] md:h-[310px] md:w-[310px] lg:h-[420px] lg:w-[420px]"
+              className="pointer-events-none absolute h-[200px] w-[200px] rounded-full border border-[#D99B16]/25 transition-transform duration-300 sm:h-[260px] sm:w-[260px] md:h-[310px] md:w-[310px] lg:h-[420px] lg:w-[420px]"
               style={{
                 transform: `scale(${0.92 + progress * 0.14}) rotate(${progress * 35}deg)`,
                 background:
@@ -140,12 +140,12 @@ export const UnsealHeroStage: React.FC<UnsealHeroStageProps> = ({
             </div>
 
             {/* 3D WebGL Jar Canvas */}
-            <div className="relative z-10 h-full w-full">
+            <div className="relative z-10 min-h-0 w-full flex-1">
               <GheeJarScene scrollProgress={progress} variantId={selectedSize} />
             </div>
 
             {/* Interactive Spin Hint Pill */}
-            <div className="pointer-events-none absolute bottom-0.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#DFD2B2] bg-[#FFFDF6]/92 px-2.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-[#5D4938] shadow-xs backdrop-blur-sm md:bottom-2 md:px-3.5 md:py-1 md:text-[11px]">
+            <div className="pointer-events-none relative z-20 mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-[#DFD2B2] bg-[#FFFDF6]/92 px-2.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-[#5D4938] shadow-xs backdrop-blur-sm md:absolute md:bottom-2 md:mt-0 md:px-3.5 md:py-1 md:text-[11px]">
               <RotateCw className="h-3 w-3 text-[#D99B16] md:h-3.5 md:w-3.5" />
               <span className="lg:hidden">Drag jar to spin 360°</span>
               <span className="hidden lg:inline">

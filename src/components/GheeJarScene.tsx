@@ -392,20 +392,31 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
     // ---------------------------------------------------------
     let isDragging = false;
     let lastPointerX = 0;
+    let lastPointerY = 0;
 
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
       lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
     };
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointerTiltRef.current = { x: nx, y: ny };
+      if (e.pointerType === 'mouse') {
+        pointerTiltRef.current = { x: nx, y: ny };
+      }
 
       if (isDragging) {
         const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        // Let vertical finger swipes scroll the page naturally without fighting jar spin
+        if (e.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx) * 1.15) {
+          isDragging = false;
+          return;
+        }
         lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
         dragRotationRef.current += dx * 0.011;
       }
     };
@@ -456,9 +467,14 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
         currentScale
       );
 
+      const aspect = Math.max(0.4, sizeRef.width / Math.max(1, sizeRef.height));
+      const isNarrow = sizeRef.width < 460 || aspect < 0.95;
+
       // Gentle floating breath + mouse tilt
-      const floatY = Math.sin(elapsed * 1.4) * 0.04;
-      const baseJarY = -0.06 - smoothstep(0.35, 0.82, p) * 0.56 + floatY;
+      const floatY = Math.sin(elapsed * 1.4) * 0.035;
+      const closedCenterOffset = isNarrow ? 0.14 : 0.04;
+      const baseJarY =
+        closedCenterOffset - smoothstep(0.32, 0.82, p) * 0.62 + floatY;
       jarGroup.position.y = baseJarY;
 
       // Jar slow turn during scroll + interactive drag
@@ -470,9 +486,6 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
         scrollSpin + dragRotationRef.current + pointerTiltRef.current.x * 0.09;
       jarGroup.rotation.x = pointerTiltRef.current.y * 0.05;
 
-      const aspect = Math.max(0.4, sizeRef.width / Math.max(1, sizeRef.height));
-      const isNarrow = sizeRef.width < 460 || aspect < 0.95;
-
       // --- LID CHOREOGRAPHY ---
       // Phase A: Unscrew along threads (p: 0.14 -> 0.45)
       const unscrewT = smoothstep(0.14, 0.45, p);
@@ -482,8 +495,8 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
       const openHover = liftT * Math.sin(elapsed * 2.1) * 0.035;
 
       lidGroup.rotation.y = -unscrewT * Math.PI * 3.4 - liftT * 0.45;
-      lidGroup.position.y = lidClosedY + unscrewT * 0.28 + liftT * 0.86 + openHover;
-      lidGroup.position.x = liftT * (isNarrow ? 0.56 : 0.78);
+      lidGroup.position.y = lidClosedY + unscrewT * 0.26 + liftT * 0.82 + openHover;
+      lidGroup.position.x = liftT * (isNarrow ? 0.52 : 0.78);
       lidGroup.position.z = -liftT * 0.18;
       lidGroup.rotation.z = -liftT * (isNarrow ? 0.34 : 0.42);
       lidGroup.rotation.x = liftT * 0.26;
@@ -517,15 +530,16 @@ export const GheeJarScene: React.FC<GheeJarSceneProps> = ({
 
       // --- CAMERA GLIDE (Auto-adapts distance for portrait mobile & narrow canvases) ---
       const camElevate = smoothstep(0.36, 0.84, p);
-      const narrowPullback = aspect < 1.05 ? Math.min(1.58, 1.08 / Math.max(0.55, aspect)) : 1.0;
-      const baseZ = (7.9 + camElevate * 0.4) * narrowPullback;
+      const narrowPullback =
+        aspect < 1.05 ? Math.min(1.55, 1.04 / Math.max(0.55, aspect)) : 1.0;
+      const baseZ = (7.45 + camElevate * 0.75) * narrowPullback;
       const lookX = (isNarrow ? 0.08 : 0.12) * camElevate;
       camera.position.set(
         lookX + pointerTiltRef.current.x * 0.12,
-        0.28 + camElevate * 2.1,
+        0.22 + camElevate * 2.15,
         baseZ
       );
-      camera.lookAt(lookX, 0.04 + camElevate * 0.16, 0);
+      camera.lookAt(lookX, 0.02 + camElevate * 0.16, 0);
 
       renderer.render(scene, camera);
     };
